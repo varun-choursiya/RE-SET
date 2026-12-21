@@ -122,7 +122,7 @@ VITE_FIREBASE_MEASUREMENT_ID=
 ```
 ## Download RE:SET
 
-**Latest Android Release:** [Download RE:SET APK](YOUR_GITHUB_RELEASE_URL)
+**Latest Android Release:** [Download RE:SET APK](https://github.com/varun-choursiya/RE-SET/releases/tag/v1.0.0)
 
 Download the latest APK from GitHub Releases and install it on your Android device.
 
