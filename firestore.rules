@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Default deny across the entire database
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Strict owner-scoped workspace under /users/{uid}
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.schemaVersion is int
+        && request.resource.data.preferences is map;
+      allow delete: if isOwner(uid);
+
+      match /tasks/{taskId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 300
+          && request.resource.data.completed is bool
+          && isValidDateKey(request.resource.data.date);
+      }
+
+      match /routines/{routineId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.period in ['morning', 'learning-productivity', 'afternoon', 'evening', 'sleep-recovery']
+          && request.resource.data.steps is list;
+      }
+
+      match /habits/{habitId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.archived is bool;
+      }
+
+      match /dailyRecords/{dateKey} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isValidDateKey(dateKey)
+          && request.resource.data.waterMl is number
+          && request.resource.data.waterMl >= 0
+          && request.resource.data.waterMl <= 15000
+          && request.resource.data.stepsCount is number
+          && request.resource.data.stepsCount >= 0;
+      }
+
+      match /growthTracks/{trackId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string
+          && request.resource.data.weeklyGoalHours is number;
+      }
+
+      match /studySessions/{sessionId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.durationMinutes is number
+          && request.resource.data.durationMinutes > 0
+          && request.resource.data.durationMinutes <= 1440
+          && isValidDateKey(request.resource.data.date);
+      }
+
+      match /projects/{projectId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string
+          && request.resource.data.status in ['planned', 'active', 'paused', 'completed'];
+      }
+
+      match /workoutPlans/{planId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.schedule is list;
+      }
+
+      match /workoutSessions/{sessionId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isValidDateKey(request.resource.data.date)
+          && request.resource.data.durationMinutes is number
+          && request.resource.data.durationMinutes >= 0
+          && request.resource.data.exercises is list;
+      }
+    }
+  }
+}

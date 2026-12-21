@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RE:SET</string>
+    <string name="title_activity_main">RE:SET</string>
+    <string name="package_name">com.reset.lifeos</string>
+    <string name="custom_url_scheme">com.reset.lifeos</string>
+
+    <!-- Home-screen widget labels & descriptions -->
+    <string name="widget_daily_progress_label">RE:SET Daily Progress</string>
+    <string name="widget_daily_progress_desc">Today\'s completion percentage, completed tasks, and remaining count.</string>
+    <string name="widget_daily_routine_label">RE:SET Daily Routine</string>
+    <string name="widget_daily_routine_desc">Today\'s scheduled routine anchors with quick access to Routine.</string>
+    <string name="widget_wellness_label">RE:SET Wellness</string>
+    <string name="widget_wellness_desc">Water intake, steps, workout status, and sleep summary.</string>
+    <string name="widget_compact_label">RE:SET Compact</string>
+    <string name="widget_compact_desc">Compact daily progress glance with quick open.</string>
+    <string name="health_rationale_title">Health Connect Privacy</string>
+</resources>

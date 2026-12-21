@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "544348369259",
+    "project_id": "re-set-1207",
+    "storage_bucket": "re-set-1207.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:544348369259:android:51b57fbc00ec6758bd9c2e",
+        "android_client_info": {
+          "package_name": "com.reset.lifeos"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "544348369259-d8r5e16uqkpephrbrl5i1ht9mfaigu04.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.reset.lifeos",
+            "certificate_hash": "aac83f3531fbc753060d2d567472cf1099311582"
+          }
+        },
+        {
+          "client_id": "544348369259-hs4mqs2alq5ktlscfhp4bhruun0qms20.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.reset.lifeos",
+            "certificate_hash": "27f5bfb8eb72997a71fe1f5594da4d1211472a9f"
+          }
+        },
+        {
+          "client_id": "544348369259-ebvj6grdtle9hs380b3s7ipti37gil3u.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCPFsZdPkj6lYuTzdEZenF8ZIC_BaT320"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "544348369259-ebvj6grdtle9hs380b3s7ipti37gil3u.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

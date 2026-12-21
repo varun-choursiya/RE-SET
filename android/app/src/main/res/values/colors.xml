@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#0F0F0E</color>
+    <color name="colorPrimaryDark">#0F0F0E</color>
+    <color name="colorAccent">#7E8B6B</color>
+    <color name="reset_bg">#0F0F0E</color>
+    <color name="reset_surface">#1B1B19</color>
+    <color name="reset_border">#2B2B27</color>
+    <color name="reset_beige">#D6CBB9</color>
+    <color name="reset_olive">#7E8B6B</color>
+    <color name="reset_muted">#8A867C</color>
+</resources>

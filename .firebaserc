@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "re-set-1207"
+  },
+  "targets": {
+    "re-set-1207": {
+      "hosting": {
+        "production": [
+          "resetlife"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

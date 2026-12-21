@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer RE:SET rhythm ring (monochrome white for Android status bar tinting) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,3 A9,9 0 1,1 4.2,16.5"
+        android:strokeWidth="2.1"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Top anchor dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,1.6 A1.4,1.4 0 1,0 12,4.4 A1.4,1.4 0 1,0 12,1.6 Z" />
+    <!-- Inner focus ring -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,8.4 A3.6,3.6 0 1,0 12,15.6 A3.6,3.6 0 1,0 12,8.4 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FFFFFF" />
+    <!-- Center dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,10.7 A1.3,1.3 0 1,0 12,13.3 A1.3,1.3 0 1,0 12,10.7 Z" />
+</vector>
