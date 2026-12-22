@@ -120,5 +120,11 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_MEASUREMENT_ID=
 ```
+## Download RE:SET
+
+**Latest Android Release:** [Download RE:SET APK](https://github.com/varun-choursiya/RE-SET/releases/tag/v1.0.0)
+
+Download the latest APK from GitHub Releases and install it on your Android device.
+
 
 *(Note: Never place Firebase Admin / service-account private keys in `VITE_*` variables.)*
