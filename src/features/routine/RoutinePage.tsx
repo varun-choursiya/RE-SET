@@ -1,11 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowUpRight,
   BookOpen,
   CalendarClock,
-  Dumbbell,
   Moon,
   Plus,
   Sparkles,
@@ -19,7 +16,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { isRoutineScheduledForDate } from '@/lib/calculations';
 import { detectScheduleOverlaps } from '@/lib/schedule';
-import { getScheduledWorkoutForDate } from '@/lib/workoutAnalytics';
 import { cn } from '@/lib/cn';
 import type { RoutineBlock, RoutinePeriod } from '@/types/domain';
 import { RoutineBlockCard } from '@/features/routine/components/RoutineBlockCard';
@@ -84,11 +80,6 @@ export function RoutinePage() {
     [state]
   );
 
-  const scheduledWorkout = useMemo(
-    () => (state ? getScheduledWorkoutForDate(state.workoutPlans, todayKey) : null),
-    [state, todayKey]
-  );
-
   const visiblePeriods = useMemo(() => {
     const relevant = PERIODS.filter(
       (p) =>
@@ -143,32 +134,6 @@ export function RoutinePage() {
             ))}
           </ul>
         </div>
-      )}
-
-      {/* Active Workout Plan integration */}
-      {scheduledWorkout && !scheduledWorkout.day.isRestDay && (
-        <Link
-          to="/fitness"
-          className="card-surface p-4 flex items-center justify-between gap-3 border-border-default hover:border-accent-beige/40 transition-colors"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="h-9 w-9 rounded-full bg-accent-clay/15 border border-accent-clay/30 text-[#dca78a] flex items-center justify-center shrink-0">
-              <Dumbbell className="w-4 h-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[10.5px] uppercase tracking-[0.14em] text-text-muted">
-                Scheduled Workout · {scheduledWorkout.plan.name}
-              </p>
-              <p className="text-sm font-medium text-text-primary truncate">
-                {scheduledWorkout.day.label} ({scheduledWorkout.day.exercises.length} exercises)
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs text-accent-beige shrink-0">
-            Open
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </span>
-        </Link>
       )}
 
       {/* Filter Pills */}

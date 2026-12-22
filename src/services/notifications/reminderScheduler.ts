@@ -5,13 +5,11 @@ import {
   getTasksForDate,
 } from '@/lib/calculations';
 import { hasReminderFired } from '@/services/notifications/notificationService';
-import { getScheduledWorkoutForDate } from '@/lib/workoutAnalytics';
 
 export type ReminderCategory =
   | 'routine'
   | 'habit'
   | 'water'
-  | 'workout'
   | 'meditation'
   | 'task';
 
@@ -127,39 +125,7 @@ export function buildTodayReminderPlan(
     }
   }
 
-  // 4. Workout Reminder (respects active Workout Plan schedule + rest days!)
-  if (settings.workoutReminders.enabled && !record.workout.completed) {
-    const scheduled = getScheduledWorkoutForDate(state.workoutPlans, todayKey);
-    if (scheduled && scheduled.day.isRestDay) {
-      // Rest day — skip workout reminder cleanly
-    } else if (scheduled && scheduled.plan.reminderEnabled && scheduled.plan.reminderTime) {
-      const mins = parseTimeToMinutes(scheduled.plan.reminderTime);
-      if (mins !== null) {
-        reminders.push({
-          dedupKey: `workout:plan:${scheduled.plan.id}:${scheduled.plan.reminderTime}`,
-          category: 'workout',
-          title: `Workout · ${scheduled.day.label}`,
-          body: `${scheduled.plan.name} (${scheduled.day.exercises.length} exercises scheduled today).`,
-          triggerMinutes: mins,
-          timeLabel: scheduled.plan.reminderTime,
-        });
-      }
-    } else {
-      const mins = parseTimeToMinutes(settings.workoutReminders.time);
-      if (mins !== null) {
-        reminders.push({
-          dedupKey: `workout:${settings.workoutReminders.time}`,
-          category: 'workout',
-          title: 'Movement & workout',
-          body: `${record.workout.type} (${record.workout.durationMinutes} min) is still open today.`,
-          triggerMinutes: mins,
-          timeLabel: settings.workoutReminders.time,
-        });
-      }
-    }
-  }
-
-  // 5. Meditation Reminder
+  // 4. Meditation Reminder
   if (settings.meditationReminders.enabled && !record.meditation.completed) {
     const mins = parseTimeToMinutes(settings.meditationReminders.time);
     if (mins !== null) {

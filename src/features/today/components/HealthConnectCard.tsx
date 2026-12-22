@@ -246,7 +246,7 @@ export function HealthConnectCard({ dateKey, onStepsSynced }: HealthConnectCardP
             }
           />
           <MetricTile
-            label="Workout"
+            label="Active min"
             value={
               data.exerciseMinutes !== null ? `${data.exerciseMinutes} min` : 'Unavailable'
             }

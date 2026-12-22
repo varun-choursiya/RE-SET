@@ -9,12 +9,10 @@ import {
   calculateAverageWaterMl,
   calculateOverallHabitConsistency,
   calculateStudyHoursInRange,
-  calculateWorkoutStats,
 } from '@/lib/calculations';
 import { InsightsMetricCard } from '@/features/insights/components/InsightsMetricCard';
 import { ConsistencyChart } from '@/features/insights/components/ConsistencyChart';
 import { LearningHoursChart } from '@/features/insights/components/LearningHoursChart';
-import { WorkoutChart } from '@/features/insights/components/WorkoutChart';
 import { WaterTrendChart } from '@/features/insights/components/WaterTrendChart';
 
 type RangeKey = 'daily' | 'weekly' | 'monthly';
@@ -39,9 +37,8 @@ export function InsightsPage() {
     if (!state) return null;
     const habitRate = calculateOverallHabitConsistency(state, todayKey, days);
     const studyHours = calculateStudyHoursInRange(state.studySessions, todayKey, days);
-    const workout = calculateWorkoutStats(state, todayKey, days);
     const avgWaterMl = calculateAverageWaterMl(state, todayKey, days);
-    return { habitRate, studyHours, workout, avgWaterMl };
+    return { habitRate, studyHours, avgWaterMl };
   }, [state, todayKey, days]);
 
   if (!state || !metrics) return null;
@@ -84,7 +81,7 @@ export function InsightsPage() {
       />
 
       {/* Computed KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <InsightsMetricCard
           label="Habit consistency"
           value={`${metrics.habitRate}%`}
@@ -98,16 +95,6 @@ export function InsightsPage() {
           toneClass="text-accent-beige"
         />
         <InsightsMetricCard
-          label="Workouts"
-          value={`${metrics.workout.sessions}`}
-          detail={
-            metrics.workout.sessions > 0
-              ? `${metrics.workout.totalMinutes} min · avg ${metrics.workout.avgMinutes}m`
-              : 'No workouts completed yet'
-          }
-          toneClass="text-[#d4a58b]"
-        />
-        <InsightsMetricCard
           label="Avg hydration"
           value={`${(metrics.avgWaterMl / 1000).toFixed(2)}L`}
           detail={`Target ${goalLiters.toFixed(1)} L / day`}
@@ -119,7 +106,6 @@ export function InsightsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <ConsistencyChart data={series} />
         <LearningHoursChart data={series} />
-        <WorkoutChart data={series} />
         <WaterTrendChart data={series} goalLiters={goalLiters} />
       </div>
     </div>

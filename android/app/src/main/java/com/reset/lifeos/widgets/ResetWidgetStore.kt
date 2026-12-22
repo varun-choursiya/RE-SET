@@ -3,13 +3,45 @@ package com.reset.lifeos.widgets
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
+
+enum class RoutineTimeWindow(val key: String, val title: String, val emptyLabel: String) {
+    MORNING("morning", "MORNING ROUTINE", "No morning routine scheduled yet."),
+    AFTERNOON("afternoon", "AFTERNOON ROUTINE", "No afternoon routine scheduled yet."),
+    EVENING("evening", "EVENING ROUTINE", "No evening routine scheduled yet."),
+    NIGHT("night", "NIGHT ROUTINE", "No night routine scheduled yet.");
+
+    companion object {
+        /**
+         * Resolves the active RE:SET routine window from the device's local time:
+         * - 07:00 – 11:59 -> MORNING
+         * - 12:00 – 16:59 -> AFTERNOON
+         * - 17:00 – 20:59 -> EVENING
+         * - 21:00 – 06:59 -> NIGHT
+         */
+        fun current(calendar: Calendar = Calendar.getInstance()): RoutineTimeWindow {
+            val hour = calendar.get(Calendar.HOUR_OF_DAY)
+            return when {
+                hour in 7..11 -> MORNING
+                hour in 12..16 -> AFTERNOON
+                hour in 17..20 -> EVENING
+                else -> NIGHT
+            }
+        }
+
+        fun fromKey(key: String): RoutineTimeWindow {
+            return entries.firstOrNull { it.key == key } ?: MORNING
+        }
+    }
+}
 
 data class WidgetTaskItem(
     val id: String,
     val kind: String,
     val title: String,
     val completed: Boolean,
-    val timeLabel: String?
+    val timeLabel: String?,
+    val period: String
 )
 
 data class PendingWidgetToggle(
@@ -29,8 +61,6 @@ data class WidgetSnapshot(
     val waterGoalMl: Int,
     val stepsCount: Int?,
     val stepsGoal: Int,
-    val workoutCompleted: Boolean,
-    val workoutLabel: String,
     val sleepLabel: String?,
     val todayTasks: List<WidgetTaskItem>,
     val updatedAt: String
@@ -58,7 +88,6 @@ object ResetWidgetStore {
 
     fun saveSnapshotJson(context: Context, json: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        // Use commit() so Glance immediately sees the newest state on updateAll()
         prefs.edit().putString(KEY_SNAPSHOT_JSON, json).commit()
     }
 
@@ -79,13 +108,17 @@ object ResetWidgetStore {
             val tasks = buildList {
                 for (i in 0 until tasksArr.length()) {
                     val t = tasksArr.optJSONObject(i) ?: continue
+                    val rawTime = t.optString("timeLabel").takeIf { it.isNotBlank() }
+                    val rawPeriod = t.optString("period").takeIf { it.isNotBlank() }
+                        ?: inferPeriodFromTime(rawTime)
                     add(
                         WidgetTaskItem(
                             id = t.optString("id"),
                             kind = t.optString("kind", "step").ifBlank { "step" },
                             title = t.optString("title"),
                             completed = t.optBoolean("completed", false),
-                            timeLabel = t.optString("timeLabel").takeIf { it.isNotBlank() }
+                            timeLabel = rawTime,
+                            period = rawPeriod
                         )
                     )
                 }
@@ -101,8 +134,6 @@ object ResetWidgetStore {
                 waterGoalMl = obj.optInt("waterGoalMl", 2500),
                 stepsCount = if (obj.isNull("stepsCount")) null else obj.optInt("stepsCount"),
                 stepsGoal = obj.optInt("stepsGoal", 8000),
-                workoutCompleted = obj.optBoolean("workoutCompleted", false),
-                workoutLabel = obj.optString("workoutLabel", "Pending"),
                 sleepLabel = if (obj.isNull("sleepLabel")) null else obj.optString("sleepLabel").takeIf { it.isNotBlank() },
                 todayTasks = tasks,
                 updatedAt = obj.optString("updatedAt", "")
@@ -112,7 +143,18 @@ object ResetWidgetStore {
         }
     }
 
-    /** Toggle a task or routine step optimistically in the widget snapshot & queue for app sync. */
+    private fun inferPeriodFromTime(timeLabel: String?): String {
+        if (timeLabel.isNullOrBlank()) return "morning"
+        val hour = timeLabel.substringBefore(":").toIntOrNull() ?: return "morning"
+        return when {
+            hour in 7..11 -> "morning"
+            hour in 12..16 -> "afternoon"
+            hour in 17..20 -> "evening"
+            else -> "night"
+        }
+    }
+
+    /** Toggle a routine step optimistically in the widget snapshot & queue for app sync. */
     fun toggleTaskLocallyAndQueue(context: Context, taskId: String, kind: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_SNAPSHOT_JSON, null) ?: return
@@ -125,27 +167,13 @@ object ResetWidgetStore {
             var resolvedKind = kind.ifBlank { "step" }
             for (i in 0 until tasksArr.length()) {
                 val t = tasksArr.optJSONObject(i) ?: continue
-                if (t.optString("id") == taskId && t.optString("kind", "step").ifBlank { "step" } == resolvedKind) {
+                if (t.optString("id") == taskId) {
                     val next = !t.optBoolean("completed", false)
                     t.put("completed", next)
                     delta = if (next) 1 else -1
                     resolvedKind = t.optString("kind", resolvedKind).ifBlank { resolvedKind }
                     changed = true
                     break
-                }
-            }
-            // Fallback match by id only for snapshots created before `kind` existed
-            if (!changed) {
-                for (i in 0 until tasksArr.length()) {
-                    val t = tasksArr.optJSONObject(i) ?: continue
-                    if (t.optString("id") == taskId) {
-                        val next = !t.optBoolean("completed", false)
-                        t.put("completed", next)
-                        delta = if (next) 1 else -1
-                        resolvedKind = t.optString("kind", resolvedKind).ifBlank { resolvedKind }
-                        changed = true
-                        break
-                    }
                 }
             }
             if (!changed) return

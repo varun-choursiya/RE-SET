@@ -5,7 +5,6 @@ import {
   BookOpenCheck,
   CalendarClock,
   CheckCircle2,
-  Dumbbell,
   SlidersHorizontal,
   SunMedium,
   X,
@@ -23,14 +22,7 @@ const NAV_ITEMS = [
   { to: '/insights', label: 'Insights', shortLabel: 'Insights', icon: BarChart3 },
 ];
 
-const DESKTOP_NAV_ITEMS = [
-  NAV_ITEMS[0],
-  NAV_ITEMS[1],
-  NAV_ITEMS[2],
-  { to: '/fitness', label: 'Fitness', shortLabel: 'Fitness', icon: Dumbbell },
-  NAV_ITEMS[3],
-  NAV_ITEMS[4],
-];
+const DESKTOP_NAV_ITEMS = NAV_ITEMS;
 
 function BrandMark() {
   return (
@@ -210,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               className={cn(
-                'pointer-events-auto flex items-center justify-between gap-3 rounded-full border px-4 py-2.5 text-xs shadow-lg backdrop-blur-md animate-slide-up',
+                'pointer-events-auto flex items-center justify-between gap-3 rounded-full border px-4 py-2.5 text-xs shadow-lg animate-slide-up',
                 toast.tone === 'olive' &&
                   'bg-[#1b1f18]/95 border-accent-olive/40 text-[#dce5d1]',
                 toast.tone === 'danger' &&

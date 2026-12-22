@@ -8,7 +8,6 @@ import {
   getTasksForDate,
 } from '@/lib/calculations';
 import { formatLongDate, getGreeting } from '@/lib/date';
-import { getScheduledWorkoutForDate } from '@/lib/workoutAnalytics';
 import { DailyProgressCard } from '@/features/today/components/DailyProgressCard';
 import { TopPrioritiesCard } from '@/features/today/components/TopPrioritiesCard';
 import { TasksCard } from '@/features/today/components/TasksCard';
@@ -39,7 +38,6 @@ export function TodayPage() {
     setWalkingMinutes,
     updateSleep,
     syncDemoSteps,
-    updateWorkout,
     updateMeditation,
     updateReflection,
     openSettings,
@@ -77,11 +75,6 @@ export function TodayPage() {
   const activeHabits = useMemo(
     () => (state ? state.habits.filter((h) => !h.archived) : []),
     [state]
-  );
-
-  const scheduledWorkout = useMemo(
-    () => (state ? getScheduledWorkoutForDate(state.workoutPlans, todayKey) : null),
-    [state, todayKey]
   );
 
   if (!state || !todayRecord || !progress) return null;
@@ -179,16 +172,9 @@ export function TodayPage() {
       {/* Native Health Connect & Samsung Health status/sync */}
       <HealthConnectCard dateKey={todayKey} onStepsSynced={setStepsCount} />
 
-      {/* Workout & Meditation */}
+      {/* Meditation */}
       <WellnessTrackersCard
-        workout={todayRecord.workout}
         meditation={todayRecord.meditation}
-        scheduledWorkoutLabel={
-          scheduledWorkout && !scheduledWorkout.day.isRestDay
-            ? scheduledWorkout.day.label
-            : undefined
-        }
-        onUpdateWorkout={updateWorkout}
         onUpdateMeditation={updateMeditation}
       />
 

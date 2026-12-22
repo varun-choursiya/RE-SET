@@ -51,12 +51,15 @@ export function Modal({
         'fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in',
         zIndexClass
       )}
+      style={{
+        paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))',
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className="absolute inset-0 bg-black/74 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/74"
         onClick={onClose}
       />
       <div

@@ -43,16 +43,34 @@ class ToggleRoutineTaskAction : ActionCallback {
         val taskId = parameters[TASK_ID_KEY] ?: return
         val taskKind = parameters[TASK_KIND_KEY] ?: "step"
         ResetWidgetStore.toggleTaskLocallyAndQueue(context, taskId, taskKind)
-        // Update this widget immediately for instant green checkmark feedback, then sync others
         DailyRoutineWidget().update(context, glanceId)
         ResetWidgetRefreshWorker.refreshAllResetWidgets(context)
     }
 }
 
-/** Widget 2: Daily Routine — today's tasks & routine anchors with crisp green checkmarks. */
+/**
+ * Widget 2: Time-Aware Daily Routine
+ * Dynamically displays ONLY the user's saved routine activities matching the
+ * device's current local time window:
+ * - 7:00 AM – 11:59 AM  -> MORNING ROUTINE
+ * - 12:00 PM – 4:59 PM  -> AFTERNOON ROUTINE
+ * - 5:00 PM – 8:59 PM   -> EVENING ROUTINE
+ * - 9:00 PM – 6:59 AM   -> NIGHT ROUTINE
+ */
 class DailyRoutineWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // Always ensure the next boundary alarm is scheduled when the widget updates
+        RoutinePeriodAlarmReceiver.scheduleNextBoundary(context)
+
+        val window = RoutineTimeWindow.current()
         val snap = ResetWidgetStore.readSnapshot(context)
+        val periodTasks = snap?.todayTasks
+            ?.filter { it.period == window.key }
+            ?.sortedBy { it.timeLabel ?: "99:99" }
+            ?: emptyList()
+        val doneCount = periodTasks.count { it.completed }
+        val totalCount = periodTasks.size
+
         provideContent {
             Column(
                 modifier = GlanceModifier
@@ -68,7 +86,7 @@ class DailyRoutineWidget : GlanceAppWidget() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "TODAY & ROUTINE",
+                        text = window.title,
                         style = TextStyle(
                             color = WidgetColors.olive,
                             fontSize = 11.sp,
@@ -76,9 +94,9 @@ class DailyRoutineWidget : GlanceAppWidget() {
                         )
                     )
                     Spacer(modifier = GlanceModifier.defaultWeight())
-                    if (snap != null) {
+                    if (snap != null && totalCount > 0) {
                         Text(
-                            text = "${snap.completedCount}/${snap.totalCount}",
+                            text = "$doneCount/$totalCount",
                             style = TextStyle(
                                 color = WidgetColors.greenDone,
                                 fontSize = 11.sp,
@@ -97,18 +115,18 @@ class DailyRoutineWidget : GlanceAppWidget() {
 
                 if (snap == null) {
                     Text(
-                        text = "Sign in to view today's tasks.",
+                        text = "Sign in to sync your routine.",
                         style = TextStyle(color = WidgetColors.muted, fontSize = 12.sp),
                         modifier = GlanceModifier.clickable(openResetRouteAction(context, "/"))
                     )
-                } else if (snap.todayTasks.isEmpty()) {
+                } else if (periodTasks.isEmpty()) {
                     Text(
-                        text = "No tasks or routine anchors yet.",
+                        text = window.emptyLabel,
                         style = TextStyle(color = WidgetColors.muted, fontSize = 12.sp),
                         modifier = GlanceModifier.clickable(openResetRouteAction(context, "/routine"))
                     )
                 } else {
-                    snap.todayTasks.take(5).forEach { task ->
+                    periodTasks.take(5).forEach { task ->
                         Row(
                             modifier = GlanceModifier
                                 .fillMaxWidth()

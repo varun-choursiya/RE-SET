@@ -37,6 +37,17 @@ export interface ResetHealthConnectPlugin {
   readDailyHealth(options: { dateKey: string }): Promise<NativeHealthDailyResult>;
 }
 
+export type WidgetRoutinePeriod = 'morning' | 'afternoon' | 'evening' | 'night';
+
+export interface WidgetSnapshotTask {
+  id: string;
+  kind?: 'task' | 'step';
+  title: string;
+  completed: boolean;
+  timeLabel?: string;
+  period: WidgetRoutinePeriod;
+}
+
 export interface WidgetSnapshotPayload {
   userIdHash: string; // non-sensitive short hash (no email, no token, no raw credentials)
   dateKey: string;
@@ -48,22 +59,15 @@ export interface WidgetSnapshotPayload {
   waterGoalMl: number;
   stepsCount: number | null;
   stepsGoal: number;
-  workoutCompleted: boolean;
-  workoutLabel: string;
   sleepLabel: string | null;
-  todayTasks: {
-    id: string;
-    kind?: 'task' | 'step';
-    title: string;
-    completed: boolean;
-    timeLabel?: string;
-  }[];
+  todayTasks: WidgetSnapshotTask[];
   updatedAt: string;
 }
 
 export interface ResetWidgetsPlugin {
   updateSnapshot(payload: WidgetSnapshotPayload): Promise<{ updated: boolean }>;
   clearSnapshot(): Promise<{ cleared: boolean }>;
+  refreshWidgets(): Promise<{ refreshed: boolean }>;
   getPendingDeepLink(): Promise<{ route: string | null }>;
   consumePendingTaskToggles(): Promise<{
     items: { taskId: string; dateKey: string; kind?: 'task' | 'step' }[];

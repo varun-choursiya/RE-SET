@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { OptionPickerField } from '@/components/ui/OptionPickerField';
+import { DatePickerField } from '@/components/ui/DatePickerField';
 import { createId } from '@/lib/id';
 import type { GrowthProject, GrowthTrack, ProjectStatus } from '@/types/domain';
 
@@ -115,46 +117,49 @@ export function ProjectModal({
         </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="block">
-            <span className="text-xs text-text-secondary">Category</span>
-            <select
+          <div className="block">
+            <span className="text-xs text-text-secondary block mb-1">Category</span>
+            <OptionPickerField
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-2.5 py-2 text-xs text-text-primary"
-            >
-              {categories.map((opt) => (
-                <option key={opt.id} value={opt.category} className="bg-[#191917]">
-                  {opt.title}
-                </option>
-              ))}
-              <option value="uncategorized" className="bg-[#191917]">
-                Uncategorized
-              </option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-xs text-text-secondary">Status</span>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-2.5 py-2 text-xs text-text-primary capitalize"
-            >
-              {(['planned', 'active', 'paused', 'completed'] as const).map((s) => (
-                <option key={s} value={s} className="bg-[#191917]">
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-xs text-text-secondary">Target date</span>
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-2.5 py-2 text-xs text-text-primary font-mono"
+              title="Project category"
+              eyebrow="Growth"
+              options={[
+                ...categories.map((opt) => ({
+                  value: opt.category,
+                  label: opt.title,
+                })),
+                { value: 'uncategorized', label: 'Uncategorized' },
+              ]}
+              onChange={setCategory}
+              className="rounded-[12px] px-3 py-2.5 text-xs"
             />
-          </label>
+          </div>
+          <div className="block">
+            <span className="text-xs text-text-secondary block mb-1">Status</span>
+            <OptionPickerField
+              value={status}
+              title="Project status"
+              eyebrow="Progress"
+              options={[
+                { value: 'planned', label: 'Planned' },
+                { value: 'active', label: 'Active' },
+                { value: 'paused', label: 'Paused' },
+                { value: 'completed', label: 'Completed' },
+              ]}
+              onChange={(val) => setStatus(val as ProjectStatus)}
+              className="rounded-[12px] px-3 py-2.5 text-xs"
+            />
+          </div>
+          <div className="block">
+            <span className="text-xs text-text-secondary block mb-1">Target date</span>
+            <DatePickerField
+              value={dueDate}
+              label="Target date"
+              placeholder="Optional"
+              onChange={setDueDate}
+              className="w-full rounded-[12px] px-3 py-2.5 text-xs"
+            />
+          </div>
         </div>
 
         <div>

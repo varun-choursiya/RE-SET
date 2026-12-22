@@ -46,13 +46,6 @@ export function buildEssentialStarterRoutines(): RoutineBlock[] {
           enabled: true,
         },
         {
-          id: 'est_04_workout',
-          title: 'Exercise / Workout',
-          category: 'Fitness',
-          durationMinutes: 30,
-          enabled: true,
-        },
-        {
           id: 'est_05_meditation',
           title: 'Meditation',
           category: 'Mental Wellness',
@@ -221,15 +214,6 @@ export function buildRecommendedRoutines(
           description: 'Natural daylight walk to reset circadian rhythm.',
           startTime: t('rec_s04_walk', '06:55'),
           durationMinutes: d('rec_s04_walk', 20),
-          enabled: true,
-        },
-        {
-          id: 'rec_s05_workout',
-          title: 'Exercise / Workout',
-          category: 'Fitness',
-          description: 'Strength, mobility, or conditioning.',
-          startTime: t('rec_s05_workout', '07:15'),
-          durationMinutes: d('rec_s05_workout', 30),
           enabled: true,
         },
         {

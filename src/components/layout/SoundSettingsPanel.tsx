@@ -173,7 +173,7 @@ export function SoundSettingsPanel() {
             <div>
               <p className="text-xs font-medium text-text-primary">Vibration</p>
               <p className="text-[11px] text-text-muted mt-0.5 leading-relaxed">
-                Controlled independently from sounds. Works on supported mobile browsers.
+                Controlled independently from sounds. Applies to app feedback and scheduled notifications.
               </p>
             </div>
           </div>

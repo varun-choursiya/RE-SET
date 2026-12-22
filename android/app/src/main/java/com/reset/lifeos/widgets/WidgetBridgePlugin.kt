@@ -24,6 +24,7 @@ class WidgetBridgePlugin : Plugin() {
     override fun load() {
         super.load()
         ResetWidgetRefreshWorker.schedulePeriodic(context)
+        RoutinePeriodAlarmReceiver.scheduleNextBoundary(context)
     }
 
     override fun handleOnDestroy() {
@@ -33,16 +34,25 @@ class WidgetBridgePlugin : Plugin() {
 
     @PluginMethod
     fun updateSnapshot(call: PluginCall) {
-        // Avoid overwriting optimistic widget checkmarks before pending toggles are reconciled
         if (ResetWidgetStore.hasPendingToggles(context)) {
             call.resolve(JSObject().put("updated", false))
             return
         }
         val data = call.data
         ResetWidgetStore.saveSnapshotJson(context, data.toString())
+        RoutinePeriodAlarmReceiver.scheduleNextBoundary(context)
         scope.launch {
             ResetWidgetRefreshWorker.refreshAllResetWidgets(context)
             call.resolve(JSObject().put("updated", true))
+        }
+    }
+
+    @PluginMethod
+    fun refreshWidgets(call: PluginCall) {
+        RoutinePeriodAlarmReceiver.scheduleNextBoundary(context)
+        scope.launch {
+            ResetWidgetRefreshWorker.refreshAllResetWidgets(context)
+            call.resolve(JSObject().put("refreshed", true))
         }
     }
 

@@ -52,7 +52,7 @@ export function CardHeader({
   className,
 }: CardHeaderProps) {
   return (
-    <div className={cn('flex items-start justify-between gap-3 mb-4', className)}>
+    <div className={cn('flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 mb-4', className)}>
       <div className="min-w-0">
         {eyebrow && (
           <p className="text-[10.5px] uppercase tracking-[0.14em] text-text-muted font-medium mb-1">

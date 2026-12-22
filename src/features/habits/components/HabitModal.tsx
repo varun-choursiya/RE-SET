@@ -79,8 +79,21 @@ export function HabitModal({
       onClose={onClose}
       title={initialHabit ? 'Edit Habit' : 'New Habit'}
       subtitle="Small repeatable promises build lasting identity."
+      footer={
+        <div className="space-y-2">
+          {error && <p className="text-xs text-[#df968f]">{error}</p>}
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" form="reset-habit-form" variant="primary">
+              {initialHabit ? 'Save changes' : 'Add habit'}
+            </Button>
+          </div>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form id="reset-habit-form" onSubmit={handleSubmit} className="space-y-4">
         <label className="block">
           <span className="text-xs text-text-secondary">Habit name</span>
           <input
@@ -127,6 +140,7 @@ export function HabitModal({
             <span className="text-xs text-text-secondary">Target days / week</span>
             <input
               type="number"
+              inputMode="numeric"
               min={1}
               max={7}
               value={targetDaysPerWeek}
@@ -174,16 +188,6 @@ export function HabitModal({
           </div>
         </div>
 
-        {error && <p className="text-xs text-[#df968f]">{error}</p>}
-
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary">
-            {initialHabit ? 'Save changes' : 'Add habit'}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

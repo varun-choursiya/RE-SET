@@ -26,9 +26,6 @@ import type {
   StudySession,
   TaskItem,
   UserPreferences,
-  WorkoutEntry,
-  WorkoutPlan,
-  WorkoutSessionLog,
 } from '@/types/domain';
 import {
   getWorkspaceMeta,
@@ -53,7 +50,13 @@ import { buildEssentialStarterRoutines } from '@/services/seed/recommendedRoutin
 import type { MigrationChoice } from '@/components/layout/MigrationModal';
 import type { OnboardingResult } from '@/features/onboarding/OnboardingScreen';
 import { syncAndroidWidgetsSnapshot } from '@/services/widgets/widgetSyncService';
-import { syncNativeScheduledNotifications } from '@/services/notifications/nativeNotificationService';
+import { isNativeAndroid } from '@/services/native/bridge';
+import {
+  getNativeNotificationCapability,
+  requestNativeNotificationPermission,
+  sendNativeTestNotification,
+  syncNativeScheduledNotifications,
+} from '@/services/notifications/nativeNotificationService';
 import { getAppRepository } from '@/services/storage';
 import {
   getActiveHealthProvider,
@@ -170,7 +173,6 @@ interface AppContextValue {
   setWalkingMinutes: (minutes: number) => void;
   updateSleep: (patch: Partial<SleepEntry>) => void;
   syncDemoSteps: () => void;
-  updateWorkout: (patch: Partial<WorkoutEntry>) => void;
   updateMeditation: (patch: Partial<MeditationEntry>) => void;
   updateReflection: (patch: Partial<DailyReflection>) => void;
 
@@ -192,16 +194,6 @@ interface AppContextValue {
   toggleProjectMilestone: (projectId: string, milestoneId: string) => void;
   updateProjectStatus: (projectId: string, status: ProjectStatus) => void;
   deleteProject: (projectId: string) => void;
-
-  // Custom Workout Plans & Execution History
-  saveWorkoutPlan: (
-    plan: Omit<WorkoutPlan, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
-  ) => void;
-  duplicateWorkoutPlan: (planId: string) => void;
-  toggleWorkoutPlanActive: (planId: string) => void;
-  deleteWorkoutPlan: (planId: string) => void;
-  logWorkoutSession: (session: Omit<WorkoutSessionLog, 'id'>) => WorkoutSessionLog;
-  deleteWorkoutSession: (sessionId: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -328,12 +320,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
           d: todayKey,
           o: state.dataOrigin,
           t: state.tasks.map((x) => [x.id, x.title, x.completed, x.date, x.dueTime]),
+          rt: state.routines.map((r) => [
+            r.id,
+            r.period,
+            r.steps.map((s) => [s.id, s.title, s.startTime, s.enabled]),
+          ]),
           rs: rec?.completedRoutineStepIds ?? [],
           h: rec?.completedHabitIds ?? [],
           w: rec?.waterMl ?? 0,
           wg: rec?.waterGoalMl ?? 0,
           s: rec?.stepsCount ?? 0,
-          wo: rec?.workout?.completed ?? false,
           sl: rec?.sleep ?? null,
         });
         if (sig !== lastWidgetSigRef.current) {
@@ -351,6 +347,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         snd: [
           state.preferences.sound.notificationSoundsEnabled,
           state.preferences.sound.vibrationEnabled,
+          state.preferences.sound.reminderTone,
         ],
         r: state.routines.map((r) => [r.id, r.reminderEnabled, r.reminderTime, r.startTime]),
         h: state.habits.map((h) => [h.id, h.archived, h.reminderEnabled, h.reminderTime]),
@@ -770,11 +767,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [todayKey]);
 
   const refreshNotificationCapability = useCallback(() => {
+    if (isNativeAndroid()) {
+      void getNativeNotificationCapability().then(setNotificationCapability);
+      return;
+    }
     setNotificationCapability(getNotificationCapability());
   }, []);
 
-  // Real client-side reminder scheduler with persistent deduplication
   useEffect(() => {
+    if (isNativeAndroid()) {
+      void getNativeNotificationCapability().then(setNotificationCapability);
+    }
+  }, []);
+
+  // Real client-side reminder scheduler with persistent deduplication (web/PWA only;
+  // on native Android, @capacitor/local-notifications owns delivery to avoid duplicates).
+  useEffect(() => {
+    if (isNativeAndroid()) return;
     const evaluateDueReminders = async () => {
       const current = stateRef.current;
       if (!current) return;
@@ -902,6 +911,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const requestBrowserNotifications = useCallback(async () => {
+    if (isNativeAndroid()) {
+      const result = await requestNativeNotificationPermission();
+      const cap = await getNativeNotificationCapability();
+      setNotificationCapability(cap);
+      if (result.permission === 'granted') {
+        const current = stateRef.current;
+        if (current) {
+          void syncNativeScheduledNotifications(current, toDateKey());
+        }
+        pushToast(result.message, 'olive');
+      } else if (result.permission === 'denied') {
+        pushToast(result.message, 'danger');
+      } else {
+        pushToast(result.message, 'neutral');
+      }
+      return;
+    }
+
     const result = await requestNotificationPermission();
     setNotificationCapability(getNotificationCapability());
     if (result.permission === 'granted') {
@@ -918,6 +945,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!current) return;
     if (!current.preferences.notifications.globalEnabled) {
       pushToast('Enable global notifications first to send a test reminder.', 'neutral');
+      return;
+    }
+
+    if (isNativeAndroid()) {
+      const res = await sendNativeTestNotification(current.preferences.sound);
+      pushToast(res.message, res.delivered ? 'olive' : 'danger');
       return;
     }
 
@@ -1462,32 +1495,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     pushToast('Synced demo preview steps (not live Health Connect)', 'neutral');
   }, [healthSnapshot, mutateRecord, todayKey, pushToast]);
 
-  const updateWorkout = useCallback(
-    (patch: Partial<WorkoutEntry>) => {
-      const current = stateRef.current;
-      if (current && typeof patch.completed === 'boolean') {
-        playAppFeedback(
-          patch.completed ? 'milestone' : 'uncheck',
-          current.preferences.sound
-        );
-      }
-      mutateRecord(todayKey, (record) => {
-        const nextWorkout: WorkoutEntry = {
-          ...record.workout,
-          ...patch,
-        };
-        if (patch.completed === true && !nextWorkout.completedAt) {
-          nextWorkout.completedAt = new Date().toISOString();
-        }
-        return {
-          ...record,
-          workout: nextWorkout,
-        };
-      });
-    },
-    [mutateRecord, todayKey]
-  );
-
   const updateMeditation = useCallback(
     (patch: Partial<MeditationEntry>) => {
       const current = stateRef.current;
@@ -1841,179 +1848,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     pushToast('Project deleted', 'neutral');
   }, [pushToast]);
 
-  // Custom Workout Plans & History (history preserved even if plan is edited or deleted!)
-  const saveWorkoutPlan = useCallback(
-    (
-      input: Omit<WorkoutPlan, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
-    ) => {
-      const nowIso = new Date().toISOString();
-      setState((prev) => {
-        if (!prev) return prev;
-        const plans = prev.workoutPlans ?? [];
-        const existing = input.id ? plans.find((p) => p.id === input.id) : undefined;
-        let nextPlans: WorkoutPlan[];
-        if (existing) {
-          nextPlans = plans.map((p) => {
-            if (p.id === existing.id) {
-              return { ...existing, ...input, id: existing.id, updatedAt: nowIso };
-            }
-            // Only one plan active at a time when activating this plan
-            return input.isActive ? { ...p, isActive: false } : p;
-          });
-        } else {
-          const created: WorkoutPlan = {
-            ...input,
-            id: input.id ?? createId('wplan'),
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          };
-          nextPlans = [
-            created,
-            ...(input.isActive ? plans.map((p) => ({ ...p, isActive: false })) : plans),
-          ];
-        }
-        return {
-          ...prev,
-          workoutPlans: nextPlans,
-          updatedAt: nowIso,
-        };
-      });
-      pushToast('Workout plan saved', 'olive');
-    },
-    [pushToast]
-  );
-
-  const duplicateWorkoutPlan = useCallback(
-    (planId: string) => {
-      const nowIso = new Date().toISOString();
-      setState((prev) => {
-        if (!prev) return prev;
-        const plans = prev.workoutPlans ?? [];
-        const source = plans.find((p) => p.id === planId);
-        if (!source) return prev;
-        const copy: WorkoutPlan = {
-          ...source,
-          id: createId('wplan'),
-          name: `${source.name} (Copy)`,
-          isActive: false,
-          schedule: source.schedule.map((d) => ({
-            ...d,
-            id: createId('wday'),
-            exercises: d.exercises.map((ex) => ({ ...ex, id: createId('wex') })),
-          })),
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        };
-        return {
-          ...prev,
-          workoutPlans: [copy, ...plans],
-          updatedAt: nowIso,
-        };
-      });
-      pushToast('Workout plan duplicated', 'olive');
-    },
-    [pushToast]
-  );
-
-  const toggleWorkoutPlanActive = useCallback(
-    (planId: string) => {
-      const nowIso = new Date().toISOString();
-      setState((prev) => {
-        if (!prev) return prev;
-        const plans = prev.workoutPlans ?? [];
-        const target = plans.find((p) => p.id === planId);
-        if (!target) return prev;
-        const nextActive = !target.isActive;
-        return {
-          ...prev,
-          workoutPlans: plans.map((p) =>
-            p.id === planId
-              ? { ...p, isActive: nextActive, updatedAt: nowIso }
-              : nextActive
-                ? { ...p, isActive: false }
-                : p
-          ),
-          updatedAt: nowIso,
-        };
-      });
-    },
-    []
-  );
-
-  const deleteWorkoutPlan = useCallback(
-    (planId: string) => {
-      setState((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          workoutPlans: (prev.workoutPlans ?? []).filter((p) => p.id !== planId),
-          updatedAt: new Date().toISOString(),
-        };
-      });
-      pushToast('Workout plan deleted — session history preserved', 'neutral');
-    },
-    [pushToast]
-  );
-
-  const logWorkoutSession = useCallback(
-    (sessionInput: Omit<WorkoutSessionLog, 'id'>): WorkoutSessionLog => {
-      const session: WorkoutSessionLog = {
-        ...sessionInput,
-        id: createId('wses'),
-      };
-      const current = stateRef.current;
-      if (current) {
-        playAppFeedback('milestone', current.preferences.sound);
-      }
-      setState((prev) => {
-        if (!prev) return prev;
-        const baseRec =
-          prev.dailyRecords[session.date] ??
-          createEmptyDailyRecord(session.date, prev.preferences);
-        // Update daily progress ONCE without duplicating workout completion
-        const nextRec: DailyRecord = {
-          ...baseRec,
-          workout: {
-            ...baseRec.workout,
-            completed: true,
-            type: session.dayLabel,
-            durationMinutes: Math.max(1, session.durationMinutes),
-            completedAt: baseRec.workout.completedAt ?? session.finishedAt,
-          },
-        };
-        return {
-          ...prev,
-          workoutSessions: [session, ...(prev.workoutSessions ?? [])],
-          dailyRecords: {
-            ...prev.dailyRecords,
-            [session.date]: nextRec,
-          },
-          updatedAt: new Date().toISOString(),
-        };
-      });
-      pushToast(`Workout saved · ${session.durationMinutes} min`, 'olive');
-      return session;
-    },
-    [pushToast]
-  );
-
-  const deleteWorkoutSession = useCallback(
-    (sessionId: string) => {
-      setState((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          workoutSessions: (prev.workoutSessions ?? []).filter(
-            (s) => s.id !== sessionId
-          ),
-          updatedAt: new Date().toISOString(),
-        };
-      });
-      pushToast('Workout log removed', 'neutral');
-    },
-    [pushToast]
-  );
-
   const todayRecord = useMemo(() => {
     if (!state) return null;
     return (
@@ -2086,7 +1920,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setWalkingMinutes,
       updateSleep,
       syncDemoSteps,
-      updateWorkout,
       updateMeditation,
       updateReflection,
       saveGrowthCategory,
@@ -2101,12 +1934,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleProjectMilestone,
       updateProjectStatus,
       deleteProject,
-      saveWorkoutPlan,
-      duplicateWorkoutPlan,
-      toggleWorkoutPlanActive,
-      deleteWorkoutPlan,
-      logWorkoutSession,
-      deleteWorkoutSession,
     }),
     [
       state,
@@ -2171,7 +1998,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setWalkingMinutes,
       updateSleep,
       syncDemoSteps,
-      updateWorkout,
       updateMeditation,
       updateReflection,
       saveGrowthCategory,
@@ -2186,12 +2012,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleProjectMilestone,
       updateProjectStatus,
       deleteProject,
-      saveWorkoutPlan,
-      duplicateWorkoutPlan,
-      toggleWorkoutPlanActive,
-      deleteWorkoutPlan,
-      logWorkoutSession,
-      deleteWorkoutSession,
     ]
   );
 

@@ -129,7 +129,7 @@ export function TimePickerField({
               onClick={() => setOpen(false)}
             />
 
-            <div className="relative z-10 w-full max-w-[332px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] border border-border-default bg-[#191917] shadow-2xl p-5 animate-scale-in">
+            <div className="relative z-10 w-full max-w-[332px] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[22px] border border-border-default bg-[#191917] shadow-2xl p-4 sm:p-5 animate-scale-in">
               {/* Header */}
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="min-w-0">

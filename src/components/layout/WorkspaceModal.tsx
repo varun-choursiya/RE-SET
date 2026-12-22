@@ -115,7 +115,7 @@ export function WorkspaceModal({
                 aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  'inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-2 text-xs font-medium transition-all cursor-pointer whitespace-nowrap',
+                  'inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-full py-1.5 sm:py-2 px-1 sm:px-2 text-[10.5px] sm:text-xs font-medium transition-all cursor-pointer whitespace-nowrap min-w-0',
                   tab === item.id
                     ? 'bg-bg-elevated text-text-primary border border-border-default'
                     : 'text-text-secondary border border-transparent hover:text-text-primary'

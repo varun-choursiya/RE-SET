@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { OptionPickerField } from '@/components/ui/OptionPickerField';
 import { cn } from '@/lib/cn';
 import {
   formatLongDate,
@@ -74,21 +75,18 @@ export function HabitCalendar({
         title="Habit calendar"
         subtitle="Tap any past date or today to inspect or update check-ins."
         action={
-          <div className="flex items-center gap-2">
-            <select
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <OptionPickerField
               value={selectedHabitId}
-              onChange={(e) => setSelectedHabitId(e.target.value)}
-              className="rounded-full bg-bg-input border border-border-default px-3 py-1.5 text-xs text-text-primary max-w-[160px]"
-            >
-              <option value="all" className="bg-[#191917]">
-                All habits
-              </option>
-              {habits.map((h) => (
-                <option key={h.id} value={h.id} className="bg-[#191917]">
-                  {h.title}
-                </option>
-              ))}
-            </select>
+              title="Filter habit calendar"
+              eyebrow="Habits"
+              options={[
+                { value: 'all', label: 'All habits' },
+                ...habits.map((h) => ({ value: h.id, label: h.title })),
+              ]}
+              onChange={setSelectedHabitId}
+              className="w-auto min-w-[116px] max-w-[160px] rounded-full px-3 py-1.5 text-xs"
+            />
             <div className="flex items-center gap-1">
               <button
                 type="button"

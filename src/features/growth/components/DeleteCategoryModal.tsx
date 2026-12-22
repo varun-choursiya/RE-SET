@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Archive, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { OptionPickerField } from '@/components/ui/OptionPickerField';
 import type { GrowthTrack } from '@/types/domain';
 
 interface DeleteCategoryModalProps {
@@ -120,17 +121,17 @@ export function DeleteCategoryModal({
                     Move sessions to another category
                   </strong>
                   {mode === 'move' && (
-                    <select
+                    <OptionPickerField
                       value={targetTrackId}
-                      onChange={(e) => setTargetTrackId(e.target.value)}
-                      className="w-full rounded-[9px] bg-bg-card border border-border-default px-2.5 py-1.5 text-xs text-text-primary"
-                    >
-                      {otherCategories.map((c) => (
-                        <option key={c.id} value={c.id} className="bg-[#191917]">
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
+                      title="Move sessions to"
+                      eyebrow="Category"
+                      options={otherCategories.map((c) => ({
+                        value: c.id,
+                        label: c.title,
+                      }))}
+                      onChange={setTargetTrackId}
+                      className="rounded-[9px] bg-bg-card px-2.5 py-2"
+                    />
                   )}
                 </div>
               </label>

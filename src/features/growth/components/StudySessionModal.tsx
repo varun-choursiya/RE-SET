@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { OptionPickerField } from '@/components/ui/OptionPickerField';
+import { DatePickerField } from '@/components/ui/DatePickerField';
 import type { GrowthTrack, StudySession } from '@/types/domain';
 
 interface StudySessionModalProps {
@@ -90,51 +92,45 @@ export function StudySessionModal({
       }
     >
       <form id={formId} onSubmit={handleSubmit} className="space-y-4">
-        <label className="block">
-          <span className="text-xs text-text-secondary">Category</span>
-          <select
+        <div className="block">
+          <span className="text-xs text-text-secondary block mb-1">Category</span>
+          <OptionPickerField
             value={trackId}
-            onChange={(e) => {
-              setTrackId(e.target.value);
+            title="Learning category"
+            eyebrow="Growth"
+            options={[
+              ...tracks.map((t) => ({ value: t.id, label: t.title })),
+              { value: 'uncategorized', label: 'Uncategorized' },
+            ]}
+            onChange={(val) => {
+              setTrackId(val);
               setMilestoneId('');
             }}
-            className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-3.5 py-2.5 text-sm text-text-primary"
-          >
-            {tracks.map((t) => (
-              <option key={t.id} value={t.id} className="bg-[#191917]">
-                {t.title}
-              </option>
-            ))}
-            <option value="uncategorized" className="bg-[#191917]">
-              Uncategorized
-            </option>
-          </select>
-        </label>
+            className="rounded-[12px] px-3.5 py-2.5 text-sm"
+          />
+        </div>
 
         {milestones.length > 0 && (
-          <label className="block">
-            <span className="text-xs text-text-secondary">
+          <div className="block">
+            <span className="text-xs text-text-secondary block mb-1">
               Milestone (optional)
             </span>
-            <select
+            <OptionPickerField
               value={milestoneId}
-              onChange={(e) => {
-                setMilestoneId(e.target.value);
-                const ms = milestones.find((m) => m.id === e.target.value);
+              title="Select milestone"
+              eyebrow="Topic"
+              options={[
+                { value: '', label: 'General / custom topic' },
+                ...milestones.map((m) => ({ value: m.id, label: m.title })),
+              ]}
+              onChange={(val) => {
+                setMilestoneId(val);
+                const ms = milestones.find((m) => m.id === val);
                 if (ms && !topic.trim()) setTopic(ms.title);
               }}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-3.5 py-2 text-sm text-text-primary"
-            >
-              <option value="" className="bg-[#191917]">
-                General / custom topic
-              </option>
-              {milestones.map((m) => (
-                <option key={m.id} value={m.id} className="bg-[#191917]">
-                  {m.title}
-                </option>
-              ))}
-            </select>
-          </label>
+              className="rounded-[12px] px-3.5 py-2.5 text-sm"
+            />
+          </div>
         )}
 
         <div className="grid grid-cols-2 gap-3">
@@ -142,24 +138,26 @@ export function StudySessionModal({
             <span className="text-xs text-text-secondary">Time spent (min)</span>
             <input
               type="number"
+              inputMode="numeric"
               min={5}
               max={720}
               step={5}
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-3.5 py-2 text-sm text-text-primary font-mono"
+              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-3.5 py-2.5 text-sm text-text-primary font-mono"
             />
           </label>
-          <label className="block">
-            <span className="text-xs text-text-secondary">Date</span>
-            <input
-              type="date"
+          <div className="block">
+            <span className="text-xs text-text-secondary block mb-1">Date</span>
+            <DatePickerField
               value={date}
               max={todayKey}
-              onChange={(e) => setDate(e.target.value)}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-3.5 py-2 text-sm text-text-primary font-mono"
+              allowClear={false}
+              label="Session date"
+              onChange={setDate}
+              className="w-full rounded-[12px] px-3.5 py-2.5 text-sm"
             />
-          </label>
+          </div>
         </div>
 
         <label className="block">

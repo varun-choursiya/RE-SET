@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Toggle } from '@/components/ui/Toggle';
+import { DatePickerField } from '@/components/ui/DatePickerField';
 import { cn } from '@/lib/cn';
 import {
   GROWTH_COLOR_OPTIONS,
@@ -241,25 +242,27 @@ export function CategoryModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block">
-            <span className="text-xs text-text-secondary">Start date (opt.)</span>
-            <input
-              type="date"
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="block">
+            <span className="text-xs text-text-secondary block mb-1">Start date (opt.)</span>
+            <DatePickerField
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-3 py-2 text-xs font-mono text-text-primary"
+              label="Start date"
+              placeholder="Optional"
+              onChange={setStartDate}
+              className="w-full rounded-[12px] px-3 py-2.5 text-xs"
             />
-          </label>
-          <label className="block">
-            <span className="text-xs text-text-secondary">Target date (opt.)</span>
-            <input
-              type="date"
+          </div>
+          <div className="block">
+            <span className="text-xs text-text-secondary block mb-1">Target date (opt.)</span>
+            <DatePickerField
               value={targetDate}
-              onChange={(e) => setTargetDate(e.target.value)}
-              className="mt-1 w-full rounded-[12px] bg-bg-input border border-border-default px-3 py-2 text-xs font-mono text-text-primary"
+              label="Target date"
+              placeholder="Optional"
+              onChange={setTargetDate}
+              className="w-full rounded-[12px] px-3 py-2.5 text-xs"
             />
-          </label>
+          </div>
         </div>
 
         {initialCategory && (

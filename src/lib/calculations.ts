@@ -108,15 +108,14 @@ export function calculateDailyProgress(
 
   const tasksCompleted = dateTasks.filter((t) => t.completed).length;
 
-  // Wellness checkpoints: hydration goal, steps goal, workout, meditation
+  // Wellness checkpoints: hydration goal, steps goal, meditation
   const hydrationMet = record.waterGoalMl > 0 && record.waterMl >= record.waterGoalMl;
   const stepsMet = record.stepsGoal > 0 && record.stepsCount >= record.stepsGoal;
   const wellnessCompleted =
     (hydrationMet ? 1 : 0) +
     (stepsMet ? 1 : 0) +
-    (record.workout.completed ? 1 : 0) +
     (record.meditation.completed ? 1 : 0);
-  const wellnessTotal = 4;
+  const wellnessTotal = 3;
 
   const totalCount =
     dateTasks.length +
@@ -275,7 +274,6 @@ export interface RangeInsightPoint {
   label: string;
   habitRate: number;
   learningHours: number;
-  workoutMinutes: number;
   waterLiters: number;
   waterGoalLiters: number;
   stepsCount: number;
@@ -304,7 +302,6 @@ export function buildInsightSeries(
       .filter((s) => s.date === dateKey)
       .reduce((sum, s) => sum + s.durationMinutes, 0);
 
-    const workoutMinutes = rec?.workout.completed ? rec.workout.durationMinutes : 0;
     const waterLiters = rec ? Math.round((rec.waterMl / 1000) * 100) / 100 : 0;
     const waterGoalLiters = rec
       ? Math.round((rec.waterGoalMl / 1000) * 100) / 100
@@ -330,7 +327,6 @@ export function buildInsightSeries(
       label: shortLabel,
       habitRate,
       learningHours: Math.round((learningMinutes / 60) * 100) / 100,
-      workoutMinutes,
       waterLiters,
       waterGoalLiters,
       stepsCount: rec?.stepsCount ?? 0,
@@ -350,26 +346,4 @@ export function calculateAverageWaterMl(
     .filter((v): v is number => typeof v === 'number');
   if (recorded.length === 0) return 0;
   return Math.round(recorded.reduce((sum, v) => sum + v, 0) / recorded.length);
-}
-
-export function calculateWorkoutStats(
-  state: AppState,
-  endDateKey: ISODateKey,
-  days: number
-): { sessions: number; totalMinutes: number; avgMinutes: number } {
-  const keys = getRecentDateKeys(endDateKey, days);
-  let sessions = 0;
-  let totalMinutes = 0;
-  for (const key of keys) {
-    const workout = state.dailyRecords[key]?.workout;
-    if (workout?.completed) {
-      sessions += 1;
-      totalMinutes += workout.durationMinutes;
-    }
-  }
-  return {
-    sessions,
-    totalMinutes,
-    avgMinutes: sessions > 0 ? Math.round(totalMinutes / sessions) : 0,
-  };
 }

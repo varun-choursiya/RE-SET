@@ -24,7 +24,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 
-/** Widget 3: Wellness — water intake, steps, workout status, sleep summary. */
+/** Widget 3: Wellness — water intake, steps, sleep summary, and daily progress. */
 class WellnessWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = ResetWidgetStore.readSnapshot(context)
@@ -35,7 +35,7 @@ class WellnessWidget : GlanceAppWidget() {
                     .background(WidgetColors.bg)
                     .cornerRadius(18.dp)
                     .padding(14.dp)
-                    .clickable(openResetRouteAction(context, "/fitness")),
+                    .clickable(openResetRouteAction(context, "/")),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
@@ -115,14 +115,14 @@ class WellnessWidget : GlanceAppWidget() {
                                 .padding(8.dp)
                         ) {
                             Text(
-                                text = "WORKOUT",
+                                text = "PROGRESS",
                                 style = TextStyle(color = WidgetColors.subtle, fontSize = 9.sp)
                             )
                             Text(
-                                text = snap.workoutLabel,
+                                text = "${snap.percentage}%",
                                 maxLines = 1,
                                 style = TextStyle(
-                                    color = if (snap.workoutCompleted) WidgetColors.olive else WidgetColors.beige,
+                                    color = WidgetColors.olive,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium
                                 )

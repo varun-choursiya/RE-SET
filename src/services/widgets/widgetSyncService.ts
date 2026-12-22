@@ -1,12 +1,16 @@
-import type { AppState, ISODateKey } from '@/types/domain';
+import type { AppState, ISODateKey, RoutinePeriod } from '@/types/domain';
 import {
   calculateDailyProgress,
   createEmptyDailyRecord,
   getScheduledRoutinesForDate,
-  getTasksForDate,
 } from '@/lib/calculations';
 import { calculateSleepDuration } from '@/lib/schedule';
-import { ResetWidgets, isNativeAndroid } from '@/services/native/bridge';
+import {
+  ResetWidgets,
+  isNativeAndroid,
+  type WidgetRoutinePeriod,
+  type WidgetSnapshotTask,
+} from '@/services/native/bridge';
 
 function shortNonSensitiveHash(uid: string): string {
   let h = 2166136261;
@@ -18,9 +22,45 @@ function shortNonSensitiveHash(uid: string): string {
 }
 
 /**
- * Sends a sanitized, credential-free daily snapshot to the native Jetpack Glance
- * Android home-screen widgets via Capacitor bridge.
- * Never includes auth tokens, passwords, emails, or demo data.
+ * Maps an HH:mm custom time into the exact RE:SET widget window:
+ * - 07:00 – 11:59 -> morning
+ * - 12:00 – 16:59 -> afternoon
+ * - 17:00 – 20:59 -> evening
+ * - 21:00 – 06:59 -> night
+ */
+export function resolveWidgetPeriodFromTime(timeLabel?: string): WidgetRoutinePeriod | null {
+  if (!timeLabel) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(timeLabel.trim());
+  if (!m) return null;
+  const hour = Number(m[1]);
+  if (Number.isNaN(hour) || hour < 0 || hour > 23) return null;
+  if (hour >= 7 && hour <= 11) return 'morning';
+  if (hour >= 12 && hour <= 16) return 'afternoon';
+  if (hour >= 17 && hour <= 20) return 'evening';
+  return 'night';
+}
+
+function mapRoutinePeriodToWidgetPeriod(period: RoutinePeriod): WidgetRoutinePeriod {
+  switch (period) {
+    case 'morning':
+      return 'morning';
+    case 'learning-productivity':
+    case 'afternoon':
+      return 'afternoon';
+    case 'evening':
+      return 'evening';
+    case 'sleep-recovery':
+      return 'night';
+    default:
+      return 'morning';
+  }
+}
+
+/**
+ * Sends a sanitized, credential-free daily snapshot with ALL scheduled routine
+ * items bucketed by the user's customized local timings (or routine period).
+ * The native Glance widget dynamically picks Morning / Afternoon / Evening / Night
+ * using the device's current local time.
  */
 export async function syncAndroidWidgetsSnapshot(
   uid: string,
@@ -39,30 +79,25 @@ export async function syncAndroidWidgetsSnapshot(
   const progress = calculateDailyProgress(state, todayKey);
   const remainingCount = Math.max(0, progress.totalCount - progress.completedCount);
 
-  const standaloneTasks = getTasksForDate(state.tasks, todayKey).map((t) => ({
-    id: t.id,
-    kind: 'task' as const,
-    title: t.title,
-    completed: t.completed,
-    timeLabel: t.dueTime,
-  }));
-
   const scheduledRoutines = getScheduledRoutinesForDate(state.routines, todayKey);
-  const routineSteps = scheduledRoutines.flatMap((r) =>
+  const routineItems: WidgetSnapshotTask[] = scheduledRoutines.flatMap((r) =>
     r.steps
       .filter((s) => s.enabled !== false && !s.isSleepTracking)
-      .map((s) => ({
-        id: s.id,
-        kind: 'step' as const,
-        title: s.title,
-        completed: record.completedRoutineStepIds.includes(s.id),
-        timeLabel: s.startTime,
-      }))
+      .map((s) => {
+        const effectiveTime = s.startTime?.trim() || r.startTime?.trim() || undefined;
+        const resolvedPeriod =
+          resolveWidgetPeriodFromTime(s.startTime) ??
+          mapRoutinePeriodToWidgetPeriod(r.period);
+        return {
+          id: s.id,
+          kind: 'step' as const,
+          title: s.title,
+          completed: record.completedRoutineStepIds.includes(s.id),
+          timeLabel: effectiveTime,
+          period: resolvedPeriod,
+        };
+      })
   );
-
-  // Show today's tasks first (so completing any task immediately reflects with a green check),
-  // followed by scheduled routine anchors.
-  const todayTasks = [...standaloneTasks, ...routineSteps].slice(0, 6);
 
   const sleep = record.sleep;
   const sleepLabel =
@@ -82,10 +117,8 @@ export async function syncAndroidWidgetsSnapshot(
       waterGoalMl: record.waterGoalMl,
       stepsCount: record.stepsCount > 0 ? record.stepsCount : null,
       stepsGoal: record.stepsGoal,
-      workoutCompleted: record.workout.completed,
-      workoutLabel: record.workout.completed ? record.workout.type : 'Pending',
       sleepLabel,
-      todayTasks,
+      todayTasks: routineItems,
       updatedAt: new Date().toISOString(),
     });
   } catch (err) {

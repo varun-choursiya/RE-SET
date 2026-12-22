@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { DatePickerField } from '@/components/ui/DatePickerField';
 import { cn } from '@/lib/cn';
 import { createId } from '@/lib/id';
 import type { GrowthMilestone, GrowthTrack } from '@/types/domain';
@@ -78,18 +79,18 @@ export function MilestoneManagerModal({
       subtitle="Define your own milestones, reorder them, add target dates, notes, and resource links."
       maxWidthClass="max-w-xl"
       footer={
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant="secondary" onClick={addMilestone}>
             <Plus className="w-3.5 h-3.5" />
             Add milestone
           </Button>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 ml-auto">
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" form={formId} variant="primary">
               <Check className="w-4 h-4" />
-              Save Milestones
+              Save
             </Button>
           </div>
         </div>
@@ -163,14 +164,13 @@ export function MilestoneManagerModal({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-7">
-                <input
-                  type="date"
+                <DatePickerField
                   value={ms.targetDate ?? ''}
-                  onChange={(e) =>
-                    update(ms.id, { targetDate: e.target.value || undefined })
-                  }
-                  aria-label="Target date"
-                  className="rounded-[9px] bg-bg-card border border-border-subtle px-2.5 py-1.5 text-[11px] font-mono text-text-secondary"
+                  label="Milestone target date"
+                  placeholder="Target date"
+                  onChange={(val) => update(ms.id, { targetDate: val || undefined })}
+                  ariaLabel="Target date"
+                  className="w-full rounded-[9px] bg-bg-card border-border-subtle px-2.5 py-1.5 text-[11px]"
                 />
                 <div className="flex items-center gap-1.5">
                   <input

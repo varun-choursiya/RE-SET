@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Droplets,
-  Dumbbell,
   Info,
   ListChecks,
   Repeat,
@@ -18,6 +17,7 @@ import { Toggle } from '@/components/ui/Toggle';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TimePickerField } from '@/components/ui/TimePickerField';
+import { OptionPickerField } from '@/components/ui/OptionPickerField';
 import { cn } from '@/lib/cn';
 import {
   getFiredCountForDate,
@@ -107,7 +107,7 @@ export function NotificationSettingsPanel() {
         <div className="pt-3 border-t border-border-subtle space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-text-secondary">
-              Browser notification permission
+              Notification permission
             </span>
             <Badge tone={permBadge.tone}>{permBadge.label}</Badge>
           </div>
@@ -279,28 +279,28 @@ export function NotificationSettingsPanel() {
           </div>
           {n.waterReminders.enabled && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-border-subtle">
-              <label className="block">
-                <span className="text-[10.5px] text-text-muted">Frequency</span>
-                <select
-                  value={n.waterReminders.intervalMinutes}
-                  onChange={(e) =>
+              <div className="block">
+                <span className="text-[10.5px] text-text-muted block mb-1">Frequency</span>
+                <OptionPickerField
+                  value={String(n.waterReminders.intervalMinutes)}
+                  title="Water reminder frequency"
+                  eyebrow="Hydration"
+                  options={WATER_INTERVALS.map((opt) => ({
+                    value: String(opt.value),
+                    label: opt.label,
+                  }))}
+                  onChange={(val) =>
                     updateNotificationSettings((prev) => ({
                       ...prev,
                       waterReminders: {
                         ...prev.waterReminders,
-                        intervalMinutes: Number(e.target.value),
+                        intervalMinutes: Number(val),
                       },
                     }))
                   }
-                  className="mt-1 w-full rounded-[10px] bg-bg-card border border-border-default px-2.5 py-1.5 text-xs text-text-primary"
-                >
-                  {WATER_INTERVALS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-[#191917]">
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  className="w-full rounded-[10px] bg-bg-card px-2.5 py-1.5"
+                />
+              </div>
               <div className="block">
                 <span className="text-[10.5px] text-text-muted block mb-1">From</span>
                 <TimePickerField
@@ -337,53 +337,6 @@ export function NotificationSettingsPanel() {
                   className="w-full rounded-[10px] bg-bg-card px-2.5 py-1.5"
                 />
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* Workout Reminder */}
-        <div className="rounded-[14px] border border-border-subtle bg-bg-input/60 p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <Dumbbell className="w-4 h-4 text-[#d4a58b] shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-medium text-text-primary">
-                  Workout reminder
-                </p>
-                <p className="text-[11px] text-text-muted mt-0.5">
-                  Skipped automatically if today’s workout is already complete.
-                </p>
-              </div>
-            </div>
-            <Toggle
-              checked={n.workoutReminders.enabled}
-              onChange={(checked) =>
-                updateNotificationSettings((prev) => ({
-                  ...prev,
-                  workoutReminders: { ...prev.workoutReminders, enabled: checked },
-                }))
-              }
-              label="Workout reminder"
-            />
-          </div>
-          {n.workoutReminders.enabled && (
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle text-[11.5px] text-text-secondary">
-              <span>Reminder time</span>
-              <TimePickerField
-                value={n.workoutReminders.time}
-                label="Workout reminder time"
-                allowClear={false}
-                onChange={(val) =>
-                  updateNotificationSettings((prev) => ({
-                    ...prev,
-                    workoutReminders: {
-                      ...prev.workoutReminders,
-                      time: val,
-                    },
-                  }))
-                }
-                className="rounded-[10px] bg-bg-card px-2.5 py-1.5"
-              />
             </div>
           )}
         </div>
@@ -467,28 +420,28 @@ export function NotificationSettingsPanel() {
             />
           </div>
           {n.taskDeadlineReminders.enabled && (
-            <label className="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle text-[11.5px] text-text-secondary">
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle text-[11.5px] text-text-secondary">
               <span>Notify before deadline</span>
-              <select
-                value={n.taskDeadlineReminders.leadMinutes}
-                onChange={(e) =>
+              <OptionPickerField
+                value={String(n.taskDeadlineReminders.leadMinutes)}
+                title="Task deadline lead time"
+                eyebrow="Reminders"
+                options={DEADLINE_LEADS.map((opt) => ({
+                  value: String(opt.value),
+                  label: opt.label,
+                }))}
+                onChange={(val) =>
                   updateNotificationSettings((prev) => ({
                     ...prev,
                     taskDeadlineReminders: {
                       ...prev.taskDeadlineReminders,
-                      leadMinutes: Number(e.target.value),
+                      leadMinutes: Number(val),
                     },
                   }))
                 }
-                className="rounded-[10px] bg-bg-card border border-border-default px-2.5 py-1 text-xs text-text-primary"
-              >
-                {DEADLINE_LEADS.map((opt) => (
-                  <option key={opt.value} value={opt.value} className="bg-[#191917]">
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                className="w-auto min-w-[128px] rounded-[10px] bg-bg-card px-2.5 py-1.5"
+              />
+            </div>
           )}
         </div>
       </div>
